@@ -1,0 +1,843 @@
+[
+  {
+    "category": "functional",
+    "description": "Chat interface loads and displays empty state with welcome message",
+    "steps": [
+      "1. Navigate to the application URL",
+      "2. Wait for page to fully load",
+      "3. Verify main chat area is visible",
+      "4. Check that welcome screen is displayed",
+      "5. Verify new chat button is visible in sidebar",
+      "6. Check that model selector is visible in header",
+      "7. Verify input area is present at bottom of chat",
+      "8. Check that send button is present",
+      "9. Verify empty conversation list shows in sidebar",
+      "10. Confirm no console errors on initial load"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Send a text message and receive streaming response from Claude",
+    "steps": [
+      "1. Navigate to application and wait for load",
+      "2. Click on input field or start typing",
+      "3. Type a simple message: 'Hello, how are you?'",
+      "4. Press Enter or click send button",
+      "5. Verify user message appears in chat immediately",
+      "6. Verify typing indicator appears",
+      "7. Wait for streaming response to begin",
+      "8. Observe text appearing word by word (streaming)",
+      "9. Wait for response to complete",
+      "10. Verify response has proper markdown formatting",
+      "11. Check that response is from assistant role",
+      "12. Verify no errors in console"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Stop generation during streaming response",
+    "steps": [
+      "1. Navigate to application",
+      "2. Start a new conversation or select existing",
+      "3. Send a message that will generate a long response",
+      "4. Wait for streaming to begin",
+      "5. Click stop generation button",
+      "6. Verify streaming stops immediately",
+      "7. Verify partial response is displayed",
+      "8. Verify stop button changes back to send button",
+      "9. Verify can send new message after stopping"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Markdown rendering in assistant messages",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send message asking for formatted response: 'Explain markdown with examples'",
+      "3. Wait for response to complete",
+      "4. Verify headings (#, ##, ###) are rendered as proper headings",
+      "5. Verify bold text is bold",
+      "6. Verify italic text is italic",
+      "7. Verify bullet lists render correctly",
+      "8. Verify numbered lists render correctly",
+      "9. Verify links are clickable",
+      "10. Verify blockquotes render with proper styling",
+      "11. Verify inline code has background highlight",
+      "12. Verify spacing between elements is correct"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Code blocks with syntax highlighting and copy functionality",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send message: 'Write a JavaScript function to fibonacci'",
+      "3. Wait for response with code block",
+      "4. Verify code block has syntax highlighting (colors)",
+      "5. Verify code block has language label",
+      "6. Hover over code block to reveal copy button",
+      "7. Click copy button",
+      "8. Verify copy success indicator appears",
+      "9. Paste in separate location to verify copied content",
+      "10. Verify multiple code blocks render correctly",
+      "11. Check different languages have different highlighting"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Create new conversation from sidebar",
+    "steps": [
+      "1. Navigate to application with existing conversations",
+      "2. Locate new chat button in sidebar",
+      "3. Click new chat button",
+      "4. Verify chat area clears for new conversation",
+      "5. Verify conversation list shows new untitled conversation",
+      "6. Verify input field is focused",
+      "7. Send first message in new conversation",
+      "8. Verify conversation gets auto-titled",
+      "9. Verify conversation appears in sidebar list",
+      "10. Verify can switch back to previous conversations"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Switch between existing conversations",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create first conversation with some messages",
+      "3. Create second conversation with different messages",
+      "4. Verify both conversations in sidebar list",
+      "5. Click on first conversation",
+      "6. Verify first conversation messages load in chat",
+      "7. Click on second conversation",
+      "8. Verify second conversation messages load",
+      "9. Verify current conversation is highlighted in sidebar",
+      "10. Verify message history persists after switching"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Rename conversation inline",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create new conversation",
+      "3. Send first message and wait for response",
+      "4. Verify conversation has auto-generated title",
+      "5. Click on conversation title in chat area",
+      "6. Verify title becomes editable input",
+      "7. Type new custom title",
+      "8. Press Enter to confirm",
+      "9. Verify new title displays in chat header",
+      "10. Verify new title shows in sidebar list",
+      "11. Verify title persists after page reload"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Delete conversation with confirmation",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create at least two conversations",
+      "3. Find delete option for one conversation",
+      "4. Click delete option",
+      "5. Verify confirmation dialog appears",
+      "6. Verify dialog shows conversation name",
+      "7. Click confirm to delete",
+      "8. Verify conversation removed from sidebar",
+      "9. Verify other conversations still exist",
+      "10. Verify deleted conversation cannot be accessed",
+      "11. Verify can create new conversation after deletion"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Search conversations in sidebar",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create multiple conversations with different topics",
+      "3. Locate search input in sidebar",
+      "4. Type search query matching one conversation",
+      "5. Verify conversation list filters to show matches",
+      "6. Verify non-matching conversations are hidden",
+      "7. Clear search input",
+      "8. Verify all conversations reappear",
+      "9. Test search by conversation title",
+      "10. Test search by message content",
+      "11. Verify empty state when no matches"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Model selection dropdown and switching",
+    "steps": [
+      "1. Navigate to application",
+      "2. Locate model selector in header or chat area",
+      "3. Click model selector dropdown",
+      "4. Verify available models are displayed",
+      "5. Verify default model (Claude Sonnet 4.5) is selected",
+      "6. Verify model names and identifiers shown",
+      "7. Select different model (Claude Haiku 4.5)",
+      "8. Verify model badge updates to show selected",
+      "9. Send message with new model",
+      "10. Verify response comes from selected model",
+      "11. Switch to another model mid-conversation",
+      "12. Verify new model is used for next response"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Project creation and management",
+    "steps": [
+      "1. Navigate to application",
+      "2. Locate project selector in sidebar",
+      "3. Click to open project dropdown",
+      "4. Select option to create new project",
+      "5. Enter project name",
+      "6. Optionally add description",
+      "7. Save project",
+      "8. Verify project appears in project list",
+      "9. Select the new project",
+      "10. Verify project is active",
+      "11. Create conversation within project",
+      "12. Verify conversation belongs to correct project",
+      "13. Switch to different project",
+      "14. Verify conversations filter by project"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Dark mode theme toggle",
+    "steps": [
+      "1. Navigate to application",
+      "2. Locate settings (gear icon) in sidebar",
+      "3. Click settings to open settings modal",
+      "4. Navigate to appearance/theme section",
+      "5. Verify current theme is shown",
+      "6. Select dark mode option",
+      "7. Verify interface immediately switches to dark theme",
+      "8. Verify background changes to dark (#1A1A1A)",
+      "9. Verify text changes to light color",
+      "10. Verify sidebar has dark styling",
+      "11. Verify chat area has dark styling",
+      "12. Switch back to light mode",
+      "13. Verify light theme restores correctly"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Settings modal with all preference options",
+    "steps": [
+      "1. Navigate to application",
+      "2. Click settings gear icon",
+      "3. Verify settings modal opens",
+      "4. Verify multiple tabs are available",
+      "5. Check Appearance tab exists",
+      "6. Check Chat tab exists",
+      "7. Check Custom Instructions tab exists",
+      "8. Check Advanced tab exists",
+      "9. Navigate between tabs",
+      "10. Verify each tab shows relevant settings",
+      "11. Close settings modal",
+      "12. Verify can reopen settings"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Message editing and regeneration",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send a message and receive response",
+      "3. Locate edit option on user message",
+      "4. Click edit message",
+      "5. Verify message content becomes editable",
+      "6. Modify the message text",
+      "7. Save the edited message",
+      "8. Verify message updates in chat",
+      "9. Verify Claude regenerates response",
+      "10. Verify new response replaces old one",
+      "11. Verify message history shows edited version"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Auto-resize textarea input field",
+    "steps": [
+      "1. Navigate to application",
+      "2. Locate input textarea in chat area",
+      "3. Type single line of text",
+      "4. Verify textarea height fits content",
+      "5. Type multiple lines (press shift+enter)",
+      "7. Verify textarea expands vertically",
+      "8. Verify expansion is smooth",
+      "9. Delete lines to reduce content",
+      "10. Verify textarea shrinks accordingly",
+      "11. Verify maximum height limit (scroll appears)",
+      "12. Send message and verify input resets"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Keyboard shortcuts functionality",
+    "steps": [
+      "1. Navigate to application",
+      "2. Press Cmd/Ctrl + K",
+      "3. Verify command palette opens",
+      "4. Verify search input is focused",
+      "5. Type a search query",
+      "6. Verify results appear",
+      "7. Press Escape to close palette",
+      "8. Verify palette closes",
+      "9. In input field, press Enter",
+      "10. Verify message sends",
+      "11. In input field, press Shift+Enter",
+      "12. Verify new line is created in input"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Artifact detection and side panel rendering",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send message: 'Create a simple HTML button component'",
+      "3. Wait for response",
+      "4. Verify artifact is detected in response",
+      "5. Verify artifact panel opens from right side",
+      "6. Verify panel shows artifact content",
+      "7. Verify code has syntax highlighting",
+      "8. Verify artifact title/label is shown",
+      "9. Verify type badge (e.g., 'React') is displayed",
+      "10. Close artifact panel",
+      "11. Reopen artifact panel",
+      "12. Verify content persists"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Image upload in chat messages",
+    "steps": [
+      "1. Navigate to application",
+      "2. Locate attachment/image upload button",
+      "3. Click upload button",
+      "4. Select image file from device",
+      "5. Verify image preview appears in input area",
+      "6. Add text message alongside image",
+      "7. Send message",
+      "8. Verify image displays in chat message",
+      "9. Verify text displays with image",
+      "10. Verify image is sent to Claude",
+      "11. Verify Claude responds to image"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Conversation branching/threading",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create conversation with several messages",
+      "3. Locate branch option on an earlier message",
+      "4. Click branch/conversation option",
+      "5. Verify new branch is created",
+      "6. Verify current messages are preserved in original",
+      "7. Add new messages in branched conversation",
+      "8. Verify original conversation unchanged",
+      "9. Verify branched conversation has own history",
+      "10. Switch between branches",
+      "11. Verify each branch maintains separate context"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Export conversation to different formats",
+    "steps": [
+      "1. Navigate to application",
+      "2. Select conversation with messages",
+      "3. Locate export option (menu or settings)",
+      "4. Click export option",
+      "5. Verify export modal opens",
+      "6. Verify format options are shown",
+      "7. Select JSON format",
+      "8. Download the file",
+      "9. Verify JSON contains conversation data",
+      "10. Select Markdown format",
+      "11. Download and verify markdown format",
+      "12. Verify content is properly formatted"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Conversation sharing with link",
+    "steps": [
+      "1. Navigate to application",
+      "2. Select conversation to share",
+      "3. Locate share option",
+      "4. Click share to open share modal",
+      "5. Verify share options are displayed",
+      "6. Generate shareable link",
+      "7. Copy the link",
+      "8. Open link in new tab (incognito if needed)",
+      "9. Verify shared conversation view loads",
+      "10. Verify messages are readable",
+      "11. Verify cannot send messages in shared view",
+      "12. Verify can return to main app"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Custom instructions management",
+    "steps": [
+      "1. Navigate to application",
+      "2. Open settings modal",
+      "3. Navigate to Custom Instructions tab",
+      "4. Verify no custom instructions set initially",
+      "5. Enter custom instruction text",
+      "6. Save custom instructions",
+      "7. Verify confirmation of save",
+      "8. Start new conversation",
+      "9. Send message",
+      "10. Verify Claude respects custom instructions",
+      "11. Edit custom instructions",
+      "12. Verify updated instructions apply to new messages"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Token usage display and tracking",
+    "steps": [
+      "1. Navigate to application",
+      "2. Open settings or usage section",
+      "3. Locate usage tracking/display area",
+      "4. Verify usage dashboard is accessible",
+      "5. Create conversation and send messages",
+      "6. Verify token count shows for messages",
+      "7. Verify cost estimate is displayed",
+      "8. Check daily usage view",
+      "9. Check monthly usage view",
+      "10. Verify usage updates after more messages",
+      "11. Verify breakdown by input/output tokens"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "UI matches claude.ai design language",
+    "steps": [
+      "1. Navigate to application",
+      "2. Verify three-column layout is present",
+      "3. Check sidebar on left with proper width",
+      "4. Verify main chat area is centered",
+      "5. Verify orange/amber accent color is used",
+      "6. Check font stack matches (Inter, system-ui)",
+      "7. Verify message bubbles have proper styling",
+      "8. Check user messages are right-aligned with background",
+      "9. Check assistant messages are left-aligned",
+      "10. Verify button styling matches design system",
+      "11. Verify input fields have proper border radius",
+      "12. Check overall spacing and padding consistency"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Responsive layout on different screen sizes",
+    "steps": [
+      "1. Open application in desktop browser",
+      "2. Verify full three-column layout visible",
+      "3. Resize browser to tablet width",
+      "4. Verify layout adjusts (two columns or collapsible)",
+      "5. Resize to mobile width",
+      "6. Verify single column layout",
+      "7. Verify sidebar collapses to hamburger menu",
+      "8. Verify chat area is full width on mobile",
+      "9. Verify input area is accessible on mobile",
+      "10. Verify touch targets are appropriately sized",
+      "11. Test swipe gestures if applicable",
+      "12. Verify content remains readable at all sizes"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Dark mode styling consistency",
+    "steps": [
+      "1. Navigate to application",
+      "2. Enable dark mode in settings",
+      "3. Verify entire interface uses dark theme",
+      "4. Check sidebar background is dark (#2A2A2A)",
+      "5. Verify main area background is darker",
+      "6. Verify text is light colored (#E5E5E5)",
+      "7. Verify borders are dark (#404040)",
+      "8. Verify code blocks have dark theme styling",
+      "9. Check input fields have dark styling",
+      "10. Verify buttons have proper contrast",
+      "11. Verify icons are visible in dark mode",
+      "12. Verify no white spots or bright elements"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Smooth animations and transitions",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send message and observe response streaming",
+      "3. Verify text appears with smooth animation",
+      "4. Open settings modal",
+      "5. Verify modal has fade-in animation",
+      "6. Close modal and verify fade-out",
+      "7. Toggle dark mode and observe transition",
+      "8. Verify smooth color transition (not instant)",
+      "9. Open artifact panel",
+      "10. Verify slide-in animation from right",
+      "11. Close artifact panel with slide-out",
+      "12. Verify all transitions are 150-300ms duration"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Code block visual styling and copy button",
+    "steps": [
+      "1. Navigate to application",
+      "2. Ask for code: 'Write Python function'",
+      "3. Wait for response with code block",
+      "4. Verify code block has dark background",
+      "5. Verify code uses monospace font",
+      "6. Verify syntax highlighting colors are readable",
+      "7. Verify language label in corner",
+      "8. Hover over code block",
+      "9. Verify copy button appears",
+      "10. Click copy and verify success feedback",
+      "11. Verify copy button is positioned correctly",
+      "12. Verify no visual glitches in code display"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Message bubble styling and spacing",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send several messages",
+      "3. Verify user messages have light background",
+      "4. Verify user messages are right-aligned",
+      "5. Verify assistant messages are left-aligned",
+      "6. Verify proper spacing between messages",
+      "7. Verify message content has proper padding",
+      "8. Check line-height is comfortable (relaxed)",
+      "9. Verify avatar icons are positioned correctly",
+      "10. Verify timestamps display properly",
+      "11. Check role labels are visible if shown",
+      "12. Verify no message overflow or truncation"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Sidebar visual design and organization",
+    "steps": [
+      "1. Navigate to application",
+      "2. Verify sidebar has proper background color",
+      "3. Verify new chat button is prominent",
+      "4. Verify project selector is visible",
+      "5. Check search input styling",
+      "6. Verify conversation items have proper padding",
+      "7. Check hover states on conversation items",
+      "8. Verify selected conversation is highlighted",
+      "9. Verify date grouping headers (Today, Yesterday)",
+      "10. Check settings icon at bottom",
+      "11. Verify user profile area",
+      "12. Verify proper spacing and alignment throughout"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Welcome screen empty state styling",
+    "steps": [
+      "1. Navigate to application with no messages",
+      "2. Verify welcome message/title is displayed",
+      "3. Check welcome message typography",
+      "4. Verify suggested prompts are visible",
+      "5. Check suggested prompt button styling",
+      "6. Verify they have proper hover states",
+      "7. Check for any icons in welcome screen",
+      "8. Verify proper centering of content",
+      "9. Check spacing from top and sides",
+      "10. Verify input field is visible below welcome",
+      "11. Check placeholder text styling",
+      "12. Verify welcome state transitions when sending message"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Loading states and typing indicators",
+    "steps": [
+      "1. Navigate to application",
+      "2. Send message and wait for response",
+      "3. Verify typing indicator appears immediately",
+      "4. Check typing indicator animation (dots or similar)",
+      "5. Verify indicator has proper positioning",
+      "6. Wait for response to start streaming",
+      "7. Verify indicator disappears when response starts",
+      "8. Check loading spinner on send button",
+      "9. Verify button shows disabled state during loading",
+      "10. Check any skeleton loaders if present",
+      "11. Verify loading states are consistent",
+      "12. Check loading doesn't block UI interactions"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Artifact panel visual design",
+    "steps": [
+      "1. Navigate to application",
+      "2. Trigger artifact generation",
+      "3. Verify panel slides in from right",
+      "4. Check panel header styling",
+      "5. Verify title is displayed",
+      "6. Verify type badge is shown",
+      "7. Check code editor or preview area styling",
+      "8. Verify full-screen button is visible",
+      "9. Check download button is present",
+      "10. Verify edit/re-prompt button exists",
+      "11. Verify close button is positioned correctly",
+      "12. Check panel has proper shadow/depth"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Modal and overlay visual design",
+    "steps": [
+      "1. Navigate to application",
+      "2. Open settings modal",
+      "3. Verify modal has backdrop overlay",
+      "4. Check modal has proper shadow",
+      "5. Verify header with title and close button",
+      "6. Check tab navigation styling",
+      "7. Verify content area has proper padding",
+      "8. Check form inputs have proper styling",
+      "9. Verify buttons are properly styled",
+      "10. Check modal has proper border radius",
+      "11. Verify close button is accessible",
+      "12. Check modal is centered on screen"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Folder organization for conversations",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create multiple conversations",
+      "3. Create new folder",
+      "4. Verify folder appears in sidebar",
+      "5. Drag conversation into folder",
+      "6. Verify conversation is nested under folder",
+      "7. Expand/collapse folder",
+      "8. Verify folder shows conversation count",
+      "9. Rename folder",
+      "10. Delete folder and verify conversations remain",
+      "11. Move conversations between folders",
+      "12. Verify folder persists after page reload"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Pin and archive conversations",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create several conversations",
+      "3. Find pin option on one conversation",
+      "4. Click pin to pin conversation",
+      "5. Verify pinned conversation shows at top",
+      "6. Find archive option",
+      "7. Archive a conversation",
+      "8. Verify archived conversation is hidden from main list",
+      "9. Find way to view archived conversations",
+      "10. Unarchive a conversation",
+      "11. Verify conversation returns to normal list",
+      "12. Unpin a pinned conversation"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Temperature and parameter controls",
+    "steps": [
+      "1. Navigate to application",
+      "2. Open settings or advanced options",
+      "3. Locate temperature slider control",
+      "4. Verify default temperature value shown",
+      "5. Adjust temperature slider",
+      "6. Verify slider moves smoothly",
+      "7. Verify value updates in real-time",
+      "8. Send message with adjusted temperature",
+      "9. Verify response reflects temperature setting",
+      "10. Locate max tokens control",
+      "11. Adjust max tokens limit",
+      "12. Verify limit is enforced in responses"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Prompt library and examples",
+    "steps": [
+      "1. Navigate to application",
+      "2. Locate prompt library access point",
+      "3. Open prompt library",
+      "4. Verify prompts are categorized",
+      "5. Browse different categories",
+      "6. Select a prompt template",
+      "7. Verify prompt populates in input",
+      "8. Modify prompt if allowed",
+      "9. Send prompt to Claude",
+      "10. Verify example prompts on welcome screen",
+      "11. Click suggested prompt",
+      "12. Verify prompt executes correctly"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Command palette functionality",
+    "steps": [
+      "1. Navigate to application",
+      "2. Press Cmd/Ctrl + K",
+      "3. Verify command palette overlay appears",
+      "4. Verify search input is focused automatically",
+      "5. Type partial command or search term",
+      "6. Verify results filter in real-time",
+      "7. Use arrow keys to navigate results",
+      "8. Press Enter to select item",
+      "9. Verify action executes (e.g., new conversation)",
+      "10. Press Escape to close palette",
+      "11. Verify palette closes without action",
+      "12. Verify keyboard shortcut works from any state"
+    ],
+    "passes": false
+  },
+  {
+    "category": "style",
+    "description": "Accessibility - keyboard navigation",
+    "steps": [
+      "1. Navigate to application",
+      "2. Use Tab key to navigate through interface",
+      "3. Verify focus states are visible",
+      "4. Verify focus moves in logical order",
+      "5. Verify all interactive elements are focusable",
+      "6. Verify Enter/Space activates focused element",
+      "7. Use Tab to reach send button",
+      "8. Press Enter to send message",
+      "9. Verify message sends successfully",
+      "10. Check for proper ARIA labels",
+      "11. Verify screen reader can announce elements",
+      "12. Verify focus returns after actions complete"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Onboarding welcome screen for new users",
+    "steps": [
+      "1. Clear application data/cookies",
+      "2. Navigate to application as fresh user",
+      "3. Verify welcome screen displays",
+      "4. Check welcome message text",
+      "5. Verify feature highlights are shown",
+      "6. Verify example prompts are visible",
+      "7. Check quick tips are displayed",
+      "8. Click on example prompt",
+      "9. Verify prompt loads in input",
+      "10. Verify welcome screen transitions to chat",
+      "11. Verify can dismiss or skip tour if available",
+      "12. Verify first conversation auto-creates"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Font size and display preferences",
+    "steps": [
+      "1. Navigate to application",
+      "2. Open settings",
+      "3. Locate font size option",
+      "4. Verify current font size is shown",
+      "5. Increase font size",
+      "6. Verify interface text gets larger",
+      "7. Verify message text size increases",
+      "8. Verify sidebar text size changes",
+      "9. Decrease font size",
+      "10. Verify interface text gets smaller",
+      "11. Check other display density options",
+      "12. Verify changes persist after reload"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Database stores and retrieves all data correctly",
+    "steps": [
+      "1. Navigate to application",
+      "2. Create new conversation",
+      "3. Send several messages",
+      "4. Create a project",
+      "5. Assign conversation to project",
+      "6. Set custom instructions",
+      "7. Change settings (theme, font size)",
+      "8. Close and reopen browser",
+      "9. Navigate to application again",
+      "10. Verify conversations persisted",
+      "11. Verify projects persisted",
+      "12. Verify settings persisted",
+      "13. Verify custom instructions persisted"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Server health check and API connectivity",
+    "steps": [
+      "1. Start backend server",
+      "2. Test health check endpoint",
+      "3. Verify server responds with OK status",
+      "4. Test authentication endpoints",
+      "5. Verify can create user session",
+      "6. Test conversation API endpoints",
+      "7. Verify CRUD operations work",
+      "8. Test message endpoints",
+      "9. Verify streaming endpoint connects",
+      "10. Test project API endpoints",
+      "11. Verify all endpoints return proper status codes",
+      "12. Verify error responses are handled"
+    ],
+    "passes": false
+  }
+]
