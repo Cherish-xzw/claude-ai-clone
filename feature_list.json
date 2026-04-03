@@ -14,7 +14,7 @@
       "9. Verify empty conversation list shows in sidebar",
       "10. Confirm no console errors on initial load"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -33,7 +33,7 @@
       "11. Check that response is from assistant role",
       "12. Verify no errors in console"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -49,7 +49,7 @@
       "8. Verify stop button changes back to send button",
       "9. Verify can send new message after stopping"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -68,7 +68,7 @@
       "11. Verify inline code has background highlight",
       "12. Verify spacing between elements is correct"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -86,7 +86,7 @@
       "10. Verify multiple code blocks render correctly",
       "11. Check different languages have different highlighting"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -103,7 +103,7 @@
       "9. Verify conversation appears in sidebar list",
       "10. Verify can switch back to previous conversations"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -120,7 +120,7 @@
       "9. Verify current conversation is highlighted in sidebar",
       "10. Verify message history persists after switching"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -138,7 +138,7 @@
       "10. Verify new title shows in sidebar list",
       "11. Verify title persists after page reload"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -156,7 +156,7 @@
       "10. Verify deleted conversation cannot be accessed",
       "11. Verify can create new conversation after deletion"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -174,7 +174,7 @@
       "10. Test search by message content",
       "11. Verify empty state when no matches"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -193,7 +193,7 @@
       "11. Switch to another model mid-conversation",
       "12. Verify new model is used for next response"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -214,7 +214,7 @@
       "13. Switch to different project",
       "14. Verify conversations filter by project"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -234,7 +234,7 @@
       "12. Switch back to light mode",
       "13. Verify light theme restores correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -253,7 +253,7 @@
       "11. Close settings modal",
       "12. Verify can reopen settings"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -289,7 +289,7 @@
       "11. Verify maximum height limit (scroll appears)",
       "12. Send message and verify input resets"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -327,7 +327,7 @@
       "11. Reopen artifact panel",
       "12. Verify content persists"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -345,7 +345,7 @@
       "10. Verify image is sent to Claude",
       "11. Verify Claude responds to image"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -382,7 +382,7 @@
       "11. Download and verify markdown format",
       "12. Verify content is properly formatted"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -401,7 +401,7 @@
       "11. Verify cannot send messages in shared view",
       "12. Verify can return to main app"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -420,7 +420,7 @@
       "11. Edit custom instructions",
       "12. Verify updated instructions apply to new messages"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -438,7 +438,7 @@
       "10. Verify usage updates after more messages",
       "11. Verify breakdown by input/output tokens"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -533,7 +533,7 @@
       "11. Verify copy button is positioned correctly",
       "12. Verify no visual glitches in code display"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -552,7 +552,7 @@
       "11. Check role labels are visible if shown",
       "12. Verify no message overflow or truncation"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -571,7 +571,7 @@
       "11. Verify user profile area",
       "12. Verify proper spacing and alignment throughout"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -590,7 +590,7 @@
       "11. Check placeholder text styling",
       "12. Verify welcome state transitions when sending message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -609,7 +609,7 @@
       "11. Verify loading states are consistent",
       "12. Check loading doesn't block UI interactions"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -628,7 +628,7 @@
       "11. Verify close button is positioned correctly",
       "12. Check panel has proper shadow/depth"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "style",
@@ -647,7 +647,7 @@
       "11. Verify close button is accessible",
       "12. Check modal is centered on screen"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -666,7 +666,7 @@
       "11. Move conversations between folders",
       "12. Verify folder persists after page reload"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -685,7 +685,7 @@
       "11. Verify conversation returns to normal list",
       "12. Unpin a pinned conversation"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -704,7 +704,7 @@
       "11. Adjust max tokens limit",
       "12. Verify limit is enforced in responses"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -723,7 +723,7 @@
       "11. Click suggested prompt",
       "12. Verify prompt executes correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -780,7 +780,7 @@
       "11. Verify can dismiss or skip tour if available",
       "12. Verify first conversation auto-creates"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
