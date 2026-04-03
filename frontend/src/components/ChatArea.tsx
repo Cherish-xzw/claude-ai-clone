@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import MessageBubble from './MessageBubble';
 
@@ -11,7 +11,6 @@ export default function ChatArea() {
     models,
     currentModel,
     setCurrentModel,
-    isLoading,
     isStreaming,
     error
   } = useApp();
@@ -201,7 +200,7 @@ export default function ChatArea() {
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-3xl mx-auto space-y-6">
-          {messages.map((message, index) => (
+          {messages.map((message) => (
             <MessageBubble key={message.id} message={message} />
           ))}
 

@@ -18,12 +18,10 @@ export default function Sidebar({ onOpenSettings, onOpenProjectModal }: SidebarP
     currentProject,
     selectProject,
     loadConversations,
-    loadProjects,
-    preferences
+    loadProjects
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
   const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
 
   useEffect(() => {

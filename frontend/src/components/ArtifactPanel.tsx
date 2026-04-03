@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { useApp } from '../context/AppContext';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
