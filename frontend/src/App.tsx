@@ -5,18 +5,54 @@ import ChatArea from './components/ChatArea';
 import ArtifactPanel from './components/ArtifactPanel';
 import SettingsModal from './components/SettingsModal';
 import ProjectModal from './components/ProjectModal';
+import PromptLibrary from './components/PromptLibrary';
+import OnboardingModal from './components/OnboardingModal';
 
 function AppContent() {
-  const { currentConversation, artifacts, selectArtifact } = useApp();
+  const { currentConversation, artifacts } = useApp();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [promptLibraryOpen, setPromptLibraryOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
 
-  // Check for artifacts in messages to auto-open panel
+  // Check for first visit (onboarding)
   useEffect(() => {
-    if (artifacts.length > 0 && !selectArtifact) {
-      // If there's an artifact and no current artifact selected, select the first one
+    const hasVisited = localStorage.getItem('has_visited');
+    if (!hasVisited) {
+      setOnboardingOpen(true);
+      localStorage.setItem('has_visited', 'true');
     }
-  }, [artifacts]);
+  }, []);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + K for prompt library
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setPromptLibraryOpen(true);
+      }
+      // / for prompt library when in input
+      if (e.key === '/' && document.activeElement?.tagName === 'TEXTAREA') {
+        // Don't interfere with input
+      }
+      // Escape to close modals
+      if (e.key === 'Escape') {
+        setPromptLibraryOpen(false);
+        setSettingsOpen(false);
+        setProjectModalOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleSelectPrompt = (prompt: string) => {
+    // This would need to be passed to ChatArea somehow
+    // For now, we'll dispatch a custom event
+    window.dispatchEvent(new CustomEvent('insert-prompt', { detail: prompt }));
+  };
 
   return (
     <div className="flex h-screen">
@@ -24,6 +60,7 @@ function AppContent() {
       <Sidebar
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenProjectModal={() => setProjectModalOpen(true)}
+        onOpenPromptLibrary={() => setPromptLibraryOpen(true)}
       />
 
       {/* Main Chat Area */}
@@ -42,6 +79,15 @@ function AppContent() {
       <ProjectModal
         isOpen={projectModalOpen}
         onClose={() => setProjectModalOpen(false)}
+      />
+      <PromptLibrary
+        isOpen={promptLibraryOpen}
+        onClose={() => setPromptLibraryOpen(false)}
+        onSelectPrompt={handleSelectPrompt}
+      />
+      <OnboardingModal
+        isOpen={onboardingOpen}
+        onClose={() => setOnboardingOpen(false)}
       />
     </div>
   );

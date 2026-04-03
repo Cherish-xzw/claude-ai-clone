@@ -195,6 +195,56 @@ export default function ChatArea() {
             )}
           </div>
         </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={async () => {
+              if (!currentConversation) return;
+              try {
+                const res = await fetch(`/api/conversations/${currentConversation.id}/export`);
+                const data = await res.json();
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `conversation-${currentConversation.title}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                console.error('Failed to export:', err);
+              }
+            }}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+            title="Export conversation"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          </button>
+          <button
+            onClick={async () => {
+              if (!currentConversation) return;
+              try {
+                const res = await fetch(`/api/conversations/${currentConversation.id}/share`, { method: 'POST' });
+                const data = await res.json();
+                const shareUrl = `${window.location.origin}/share/${data.shared.share_token}`;
+                await navigator.clipboard.writeText(shareUrl);
+                alert('Share link copied to clipboard!');
+              } catch (err) {
+                console.error('Failed to share:', err);
+              }
+            }}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+            title="Share conversation"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Messages */}
@@ -240,15 +290,31 @@ export default function ChatArea() {
                 rows={1}
                 disabled={isStreaming}
               />
-              <button
-                type="submit"
-                disabled={!input.trim() || isStreaming}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-claude-orange text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-claude-orange-hover transition-colors"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                </svg>
-              </button>
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if ((window as any).__stopGenerating) {
+                      (window as any).__stopGenerating();
+                    }
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                >
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <rect x="6" y="6" width="12" height="12" rx="2" />
+                  </svg>
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!input.trim() || isStreaming}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-claude-orange text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-claude-orange-hover transition-colors"
+                >
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  </svg>
+                </button>
+              )}
             </div>
             <div className="text-xs text-gray-500 mt-2 text-center">
               Claude can make mistakes. Consider checking important information.

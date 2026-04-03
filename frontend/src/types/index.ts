@@ -92,4 +92,5 @@ export interface UserPreferences {
   fontSize: 'small' | 'medium' | 'large';
   messageDensity: 'compact' | 'comfortable' | 'spacious';
   codeTheme: string;
+  temperature?: number;
 }

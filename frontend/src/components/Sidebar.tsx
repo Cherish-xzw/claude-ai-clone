@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 
 interface SidebarProps {
   onOpenSettings: () => void;
   onOpenProjectModal: () => void;
+  onOpenPromptLibrary?: () => void;
 }
 
-export default function Sidebar({ onOpenSettings, onOpenProjectModal }: SidebarProps) {
+export default function Sidebar({ onOpenSettings, onOpenProjectModal, onOpenPromptLibrary }: SidebarProps) {
   const {
     conversations,
     currentConversation,
@@ -84,7 +85,7 @@ export default function Sidebar({ onOpenSettings, onOpenProjectModal }: SidebarP
   return (
     <div className="w-64 h-screen bg-claude-surface dark:bg-claude-surface-dark border-r border-claude-border dark:border-claude-border-dark flex flex-col">
       {/* Header */}
-      <div className="p-3 border-b border-claude-border dark:border-claude-border-dark">
+      <div className="p-3 border-b border-claude-border dark:border-claude-border-dark space-y-2">
         <button
           onClick={handleNewChat}
           className="w-full bg-claude-orange hover:bg-claude-orange-hover text-white font-medium py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
@@ -94,6 +95,17 @@ export default function Sidebar({ onOpenSettings, onOpenProjectModal }: SidebarP
           </svg>
           New Chat
         </button>
+        {onOpenPromptLibrary && (
+          <button
+            onClick={onOpenPromptLibrary}
+            className="w-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 font-medium py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors text-sm"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            Prompt Library
+          </button>
+        )}
       </div>
 
       {/* Project Selector */}

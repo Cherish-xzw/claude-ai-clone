@@ -234,6 +234,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     setMessages(prev => [...prev, tempUserMessage]);
 
+    let reader: ReadableStreamDefaultReader | null = null;
+
+    const stopGenerating = () => {
+      if (reader) {
+        reader.cancel();
+        reader = null;
+      }
+      setIsStreaming(false);
+      // Remove the temp assistant message if it exists
+      setMessages(prev => prev.filter(m => !m.id.startsWith('temp-assistant-')));
+      // Reload messages to get accurate state
+      loadMessages(conversationId);
+      loadConversations();
+    };
+
+    // Make stopGenerating available globally for the ChatArea component
+    (window as any).__stopGenerating = stopGenerating;
+
     try {
       const res = await fetch(`/api/claude/chat/stream`, {
         method: 'POST',
@@ -245,7 +263,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         throw new Error('Failed to send message');
       }
 
-      const reader = res.body?.getReader();
+      reader = res.body?.getReader() || null;
       const decoder = new TextDecoder();
       let fullContent = '';
       let currentAssistantMessage: Message | null = null;

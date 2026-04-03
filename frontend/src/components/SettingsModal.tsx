@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 
 interface SettingsModalProps {
@@ -6,12 +6,44 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-type Tab = 'appearance' | 'chat' | 'instructions' | 'advanced';
+type Tab = 'appearance' | 'chat' | 'instructions' | 'usage' | 'advanced';
 
 export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { preferences, customInstructions, updatePreferences, updateCustomInstructions } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('appearance');
   const [localInstructions, setLocalInstructions] = useState(customInstructions);
+  const [temperature, setTemperature] = useState(1.0);
+  const [usageData, setUsageData] = useState<{ date: string; input: number; output: number; cost: number }[]>([]);
+  const [monthlyUsage, setMonthlyUsage] = useState<{ month: string; input: number; output: number; cost: number }[]>([]);
+  const [loadingUsage, setLoadingUsage] = useState(false);
+
+  useEffect(() => {
+    setLocalInstructions(customInstructions);
+  }, [customInstructions]);
+
+  useEffect(() => {
+    if (activeTab === 'usage') {
+      loadUsageData();
+    }
+  }, [activeTab]);
+
+  const loadUsageData = async () => {
+    setLoadingUsage(true);
+    try {
+      const [dailyRes, monthlyRes] = await Promise.all([
+        fetch('/api/usage/daily'),
+        fetch('/api/usage/monthly')
+      ]);
+      const dailyData = await dailyRes.json();
+      const monthlyData = await monthlyRes.json();
+      setUsageData(dailyData.usage || []);
+      setMonthlyUsage(monthlyData.usage || []);
+    } catch (err) {
+      console.error('Failed to load usage data:', err);
+    } finally {
+      setLoadingUsage(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -19,12 +51,22 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     await updateCustomInstructions(localInstructions);
   };
 
+  const handleTemperatureChange = async (value: number) => {
+    setTemperature(value);
+    await updatePreferences({ temperature: value });
+  };
+
   const tabs: { id: Tab; label: string }[] = [
     { id: 'appearance', label: 'Appearance' },
     { id: 'chat', label: 'Chat' },
-    { id: 'instructions', label: 'Custom Instructions' },
+    { id: 'instructions', label: 'Instructions' },
+    { id: 'usage', label: 'Usage' },
     { id: 'advanced', label: 'Advanced' }
   ];
+
+  const totalCost = monthlyUsage.reduce((sum, u) => sum + (u.cost || 0), 0);
+  const totalInputTokens = monthlyUsage.reduce((sum, u) => sum + (u.input || 0), 0);
+  const totalOutputTokens = monthlyUsage.reduce((sum, u) => sum + (u.output || 0), 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -50,12 +92,12 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         </div>
 
         {/* Tabs */}
-        <div className="px-6 py-2 border-b border-claude-border dark:border-claude-border-dark flex gap-4">
+        <div className="px-6 py-2 border-b border-claude-border dark:border-claude-border-dark flex gap-4 overflow-x-auto">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
+              className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'border-claude-orange text-claude-orange'
                   : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
@@ -144,6 +186,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   <option value="solarized">Solarized</option>
                 </select>
               </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Temperature: {temperature.toFixed(1)}
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="2"
+                  step="0.1"
+                  value={temperature}
+                  onChange={e => handleTemperatureChange(parseFloat(e.target.value))}
+                  className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Precise</span>
+                  <span>Balanced</span>
+                  <span>Creative</span>
+                </div>
+              </div>
             </div>
           )}
 
@@ -164,6 +226,66 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               >
                 Save Instructions
               </button>
+            </div>
+          )}
+
+          {activeTab === 'usage' && (
+            <div className="space-y-6">
+              {/* Summary Cards */}
+              <div className="grid grid-cols-3 gap-4">
+                <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
+                  <div className="text-2xl font-bold text-claude-orange">${totalCost.toFixed(4)}</div>
+                  <div className="text-sm text-gray-500">Total Cost (30d)</div>
+                </div>
+                <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
+                  <div className="text-2xl font-bold">{totalInputTokens.toLocaleString()}</div>
+                  <div className="text-sm text-gray-500">Input Tokens</div>
+                </div>
+                <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
+                  <div className="text-2xl font-bold">{totalOutputTokens.toLocaleString()}</div>
+                  <div className="text-sm text-gray-500">Output Tokens</div>
+                </div>
+              </div>
+
+              {/* Monthly Breakdown */}
+              <div>
+                <h3 className="text-sm font-medium mb-3">Monthly Usage</h3>
+                {loadingUsage ? (
+                  <div className="text-center py-8 text-gray-500">Loading...</div>
+                ) : monthlyUsage.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">No usage data yet</div>
+                ) : (
+                  <div className="space-y-2">
+                    {monthlyUsage.map((u) => (
+                      <div key={u.month} className="flex items-center justify-between p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+                        <span className="font-medium">{u.month}</span>
+                        <div className="text-sm text-gray-500">
+                          {u.input?.toLocaleString()} in / {u.output?.toLocaleString()} out
+                          <span className="ml-2 text-claude-orange font-medium">${u.cost?.toFixed(4)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Daily Breakdown */}
+              {usageData.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-medium mb-3">Daily Usage (Last 7 Days)</h3>
+                  <div className="space-y-2">
+                    {usageData.slice(0, 7).map((u) => (
+                      <div key={u.date} className="flex items-center justify-between p-2 bg-gray-100 dark:bg-gray-800 rounded-lg text-sm">
+                        <span>{u.date}</span>
+                        <div className="text-gray-500">
+                          {u.input?.toLocaleString()} in / {u.output?.toLocaleString()} out
+                          <span className="ml-2">${u.cost?.toFixed(4)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
