@@ -331,7 +331,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCurrentProject(project);
   }, []);
 
-  const setCurrentModel = useCallback((modelId: string) => {
+  const updateCurrentModel = useCallback((modelId: string) => {
     setCurrentModel(modelId);
     if (currentConversation) {
       updateConversation(currentConversation.id, { model: modelId });
@@ -397,7 +397,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     selectProject,
     models,
     currentModel,
-    setCurrentModel,
+    setCurrentModel: updateCurrentModel,
     artifacts,
     currentArtifact,
     selectArtifact,
