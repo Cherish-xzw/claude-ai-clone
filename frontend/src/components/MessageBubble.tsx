@@ -16,7 +16,19 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
 
   const isUser = message.role === 'user';
   const codeTheme = preferences.theme === 'dark' ? oneDark : oneLight;
-  const messageImages = message.images || [];
+  // Handle images being stored as string in database
+  let messageImages: string[] = [];
+  if (message.images) {
+    if (Array.isArray(message.images)) {
+      messageImages = message.images;
+    } else if (typeof message.images === 'string') {
+      try {
+        messageImages = JSON.parse(message.images);
+      } catch {
+        messageImages = [];
+      }
+    }
+  }
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);

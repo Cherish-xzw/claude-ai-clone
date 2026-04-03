@@ -453,24 +453,49 @@ app.post('/api/conversations/:id/messages', async (req, res) => {
 
   try {
     // Call Claude API
-    const response = await anthropic.messages.create({
-      model: conversation.model,
-      max_tokens: 4096,
-      system: systemPrompt,
-      messages: claudeMessages
+    // Use fetch instead of SDK to avoid MiniMax API issues
+    const fetchResponse = await fetch(process.env.ANTHROPIC_BASE_URL + '/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: conversation.model,
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: claudeMessages
+      })
     });
+    const data = await fetchResponse.json();
+    
+    // Extract text content (handle thinking blocks)
+    let textContent = '';
+    for (const block of data.content) {
+      if (block.type === 'text') {
+        textContent = block.text;
+        break;
+      }
+    }
+    
+    const response = {
+      content: data.content,
+      usage: data.usage,
+      stop_reason: data.stop_reason
+    };
 
     // Save assistant message
     const assistantMessageId = uuidv4();
-    const assistantContent = response.content[0].text;
 
     db.run(`
       INSERT INTO messages (id, conversation_id, role, content, created_at, tokens, finish_reason)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `, [assistantMessageId, conversationId, 'assistant', assistantContent, now, response.usage.output_tokens, response.stop_reason]);
+    `, [assistantMessageId, conversationId, 'assistant', textContent, now, response.usage.output_tokens, response.stop_reason]);
 
     // Extract and save artifacts
-    const artifacts = extractArtifacts(assistantContent);
+    const artifacts = extractArtifacts(textContent);
     artifacts.forEach(artifact => {
       const artifactId = uuidv4();
       db.run(`
@@ -499,7 +524,7 @@ app.post('/api/conversations/:id/messages', async (req, res) => {
       message: {
         id: assistantMessageId,
         role: 'assistant',
-        content: cleanContent(assistantContent),
+        content: cleanContent(textContent),
         tokens: response.usage.output_tokens,
         finish_reason: response.stop_reason
       },
@@ -551,29 +576,40 @@ app.post('/api/claude/chat/stream', async (req, res) => {
   const systemPrompt = user?.custom_instructions || 'You are Claude, a helpful AI assistant.';
 
   try {
-    const stream = await anthropic.messages.create({
-      model: conversation.model,
-      max_tokens: 4096,
-      system: systemPrompt,
-      messages: claudeMessages,
-      stream: true
+    // Use fetch for streaming
+    const fetchResponse = await fetch(process.env.ANTHROPIC_BASE_URL + '/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: conversation.model,
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: claudeMessages
+      })
     });
-
+    
+    const data = await fetchResponse.json();
     let fullContent = '';
-
-    for await (const chunk of stream) {
-      if (chunk.type === 'content_block_delta') {
-        const text = chunk.delta.text;
-        fullContent += text;
-        res.write(`data: ${JSON.stringify({ type: 'chunk', content: text })}\n\n`);
-      } else if (chunk.type === 'message_delta') {
-        res.write(`data: ${JSON.stringify({
-          type: 'done',
-          tokens: chunk.usage.output_tokens,
-          stopReason: chunk.delta.stop_reason
-        })}\n\n`);
+    
+    // Extract content
+    for (const block of data.content) {
+      if (block.type === 'text') {
+        fullContent = block.text;
+        res.write(`data: ${JSON.stringify({ type: 'chunk', content: block.text })}\n\n`);
+        break;
       }
     }
+    
+    res.write(`data: ${JSON.stringify({
+      type: 'done',
+      tokens: data.usage.output_tokens,
+      stopReason: data.stop_reason
+    })}\n\n`);
 
     // Save complete message
     const assistantMessageId = uuidv4();
