@@ -241,6 +241,7 @@ function getAll(sql, params = []) {
 
 // Anthropic client setup
 const anthropic = new Anthropic({
+  baseURL: process.env.ANTHROPIC_BASE_URL,
   apiKey: process.env.ANTHROPIC_API_KEY || process.env.VITE_ANTHROPIC_API_KEY,
 });
 
