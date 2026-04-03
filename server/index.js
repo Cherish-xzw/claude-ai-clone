@@ -1,8 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const Database = require('better-sqlite3');
+const initSqlJs = require('sql.js');
 const path = require('path');
+const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const Anthropic = require('@anthropic-ai/sdk');
 
@@ -11,26 +12,46 @@ const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 
 // Database setup
 const dbPath = process.env.DATABASE_PATH || path.join(__dirname, '..', 'data', 'claude.db');
-const db = new Database(dbPath);
+let db;
 
 // Initialize database schema
-function initializeDatabase() {
-  db.exec(`
+async function initializeDatabase() {
+  const SQL = await initSqlJs();
+  
+  // Try to load existing database
+  try {
+    if (fs.existsSync(dbPath)) {
+      const fileBuffer = fs.readFileSync(dbPath);
+      db = new SQL.Database(fileBuffer);
+      console.log('Database loaded from file');
+    } else {
+      db = new SQL.Database();
+      console.log('New database created');
+    }
+  } catch (err) {
+    console.error('Error loading database:', err);
+    db = new SQL.Database();
+  }
+
+  // Create tables
+  db.run(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT,
       name TEXT,
       avatar_url TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      last_login DATETIME,
+      created_at TEXT DEFAULT (datetime('now')),
+      last_login TEXT,
       preferences TEXT DEFAULT '{}',
       custom_instructions TEXT DEFAULT ''
-    );
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -39,44 +60,48 @@ function initializeDatabase() {
       color TEXT DEFAULT '#CC785C',
       custom_instructions TEXT DEFAULT '',
       knowledge_base_path TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
       is_archived INTEGER DEFAULT 0,
       is_pinned INTEGER DEFAULT 0
-    );
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS conversations (
       id TEXT PRIMARY KEY,
       user_id TEXT,
       project_id TEXT,
       title TEXT DEFAULT 'New Conversation',
       model TEXT DEFAULT 'claude-sonnet-4-5-20250929',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      last_message_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      last_message_at TEXT DEFAULT (datetime('now')),
       is_archived INTEGER DEFAULT 0,
       is_pinned INTEGER DEFAULT 0,
       is_deleted INTEGER DEFAULT 0,
       settings TEXT DEFAULT '{}',
       token_count INTEGER DEFAULT 0,
-      message_count INTEGER DEFAULT 0,
-      FOREIGN KEY (project_id) REFERENCES projects(id)
-    );
+      message_count INTEGER DEFAULT 0
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS messages (
       id TEXT PRIMARY KEY,
       conversation_id TEXT NOT NULL,
       role TEXT NOT NULL,
       content TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      edited_at DATETIME,
+      created_at TEXT DEFAULT (datetime('now')),
+      edited_at TEXT,
       tokens INTEGER DEFAULT 0,
       finish_reason TEXT,
       images TEXT DEFAULT '[]',
-      parent_message_id TEXT,
-      FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-    );
+      parent_message_id TEXT
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS artifacts (
       id TEXT PRIMARY KEY,
       message_id TEXT,
@@ -87,23 +112,24 @@ function initializeDatabase() {
       language TEXT,
       content TEXT NOT NULL,
       version INTEGER DEFAULT 1,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (message_id) REFERENCES messages(id),
-      FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-    );
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS shared_conversations (
       id TEXT PRIMARY KEY,
       conversation_id TEXT NOT NULL,
       share_token TEXT UNIQUE NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      expires_at DATETIME,
+      created_at TEXT DEFAULT (datetime('now')),
+      expires_at TEXT,
       view_count INTEGER DEFAULT 0,
-      is_public INTEGER DEFAULT 0,
-      FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-    );
+      is_public INTEGER DEFAULT 0
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS prompt_library (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -114,28 +140,32 @@ function initializeDatabase() {
       tags TEXT DEFAULT '[]',
       is_public INTEGER DEFAULT 0,
       usage_count INTEGER DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS conversation_folders (
       id TEXT PRIMARY KEY,
       user_id TEXT,
       project_id TEXT,
       name TEXT NOT NULL,
       parent_folder_id TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TEXT DEFAULT (datetime('now')),
       position INTEGER DEFAULT 0
-    );
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS conversation_folder_items (
       id TEXT PRIMARY KEY,
       folder_id TEXT NOT NULL,
-      conversation_id TEXT NOT NULL,
-      FOREIGN KEY (folder_id) REFERENCES conversation_folders(id),
-      FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-    );
+      conversation_id TEXT NOT NULL
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS usage_tracking (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -145,30 +175,69 @@ function initializeDatabase() {
       input_tokens INTEGER DEFAULT 0,
       output_tokens INTEGER DEFAULT 0,
       cost_estimate REAL DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
+      created_at TEXT DEFAULT (datetime('now'))
+    )
+  `);
 
+  db.run(`
     CREATE TABLE IF NOT EXISTS api_keys (
       id TEXT PRIMARY KEY,
       user_id TEXT,
       key_name TEXT NOT NULL,
       api_key_hash TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      last_used_at DATETIME,
+      created_at TEXT DEFAULT (datetime('now')),
+      last_used_at TEXT,
       is_active INTEGER DEFAULT 1
-    );
+    )
   `);
 
   // Create default user if not exists
-  const defaultUser = db.prepare('SELECT * FROM users WHERE id = ?').get('default-user');
-  if (!defaultUser) {
-    db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('default-user', 'User');
+  const existingUser = db.exec("SELECT * FROM users WHERE id = 'default-user'");
+  if (existingUser.length === 0 || existingUser[0].values.length === 0) {
+    db.run("INSERT INTO users (id, name) VALUES (?, ?)", ['default-user', 'User']);
   }
 
+  saveDatabase();
   console.log('Database initialized successfully');
 }
 
-initializeDatabase();
+// Save database to file
+function saveDatabase() {
+  try {
+    const data = db.export();
+    const buffer = Buffer.from(data);
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(dbPath, buffer);
+  } catch (err) {
+    console.error('Error saving database:', err);
+  }
+}
+
+// Helper to get single row
+function getOne(sql, params = []) {
+  const result = db.exec(sql, params);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const columns = result[0].columns;
+  const values = result[0].values[0];
+  const row = {};
+  columns.forEach((col, i) => row[col] = values[i]);
+  return row;
+}
+
+// Helper to get all rows
+function getAll(sql, params = []) {
+  const result = db.exec(sql, params);
+  if (result.length === 0) return [];
+  const columns = result[0].columns;
+  return result[0].values.map(values => {
+    const row = {};
+    columns.forEach((col, i) => row[col] = values[i]);
+    return row;
+  });
+}
 
 // Anthropic client setup
 const anthropic = new Anthropic({
@@ -270,7 +339,7 @@ app.get('/api/conversations', (req, res) => {
 
   query += ' ORDER BY updated_at DESC';
 
-  const conversations = db.prepare(query).all(...params);
+  const conversations = getAll(query, params);
   res.json({ conversations });
 });
 
@@ -279,17 +348,18 @@ app.post('/api/conversations', (req, res) => {
   const id = uuidv4();
   const now = new Date().toISOString();
 
-  db.prepare(`
+  db.run(`
     INSERT INTO conversations (id, user_id, project_id, title, model, created_at, updated_at, last_message_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, 'default-user', projectId || null, title || 'New Conversation', model || 'claude-sonnet-4-5-20250929', now, now, now);
+  `, [id, 'default-user', projectId || null, title || 'New Conversation', model || 'claude-sonnet-4-5-20250929', now, now, now]);
+  saveDatabase();
 
-  const conversation = db.prepare('SELECT * FROM conversations WHERE id = ?').get(id);
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [id]);
   res.status(201).json({ conversation });
 });
 
 app.get('/api/conversations/:id', (req, res) => {
-  const conversation = db.prepare('SELECT * FROM conversations WHERE id = ?').get(req.params.id);
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [req.params.id]);
   if (!conversation) {
     return res.status(404).json({ error: 'Conversation not found' });
   }
@@ -318,23 +388,25 @@ app.put('/api/conversations/:id', (req, res) => {
   params.push(new Date().toISOString());
   params.push(req.params.id);
 
-  db.prepare(`UPDATE conversations SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+  db.run(`UPDATE conversations SET ${updates.join(', ')} WHERE id = ?`, params);
+  saveDatabase();
 
-  const conversation = db.prepare('SELECT * FROM conversations WHERE id = ?').get(req.params.id);
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [req.params.id]);
   res.json({ conversation });
 });
 
 app.delete('/api/conversations/:id', (req, res) => {
-  db.prepare('UPDATE conversations SET is_deleted = 1, updated_at = ? WHERE id = ?')
-    .run(new Date().toISOString(), req.params.id);
+  db.run('UPDATE conversations SET is_deleted = 1, updated_at = ? WHERE id = ?',
+    [new Date().toISOString(), req.params.id]);
+  saveDatabase();
   res.json({ success: true });
 });
 
 // Messages
 app.get('/api/conversations/:id/messages', (req, res) => {
-  const messages = db.prepare(`
+  const messages = getAll(`
     SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at ASC
-  `).all(req.params.id);
+  `, [req.params.id]);
   res.json({ messages });
 });
 
@@ -343,7 +415,7 @@ app.post('/api/conversations/:id/messages', async (req, res) => {
   const conversationId = req.params.id;
 
   // Get conversation to know the model
-  const conversation = db.prepare('SELECT * FROM conversations WHERE id = ?').get(conversationId);
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [conversationId]);
   if (!conversation) {
     return res.status(404).json({ error: 'Conversation not found' });
   }
@@ -352,21 +424,22 @@ app.post('/api/conversations/:id/messages', async (req, res) => {
   const userMessageId = uuidv4();
   const now = new Date().toISOString();
 
-  db.prepare(`
+  db.run(`
     INSERT INTO messages (id, conversation_id, role, content, created_at, images)
     VALUES (?, ?, ?, ?, ?, ?)
-  `).run(userMessageId, conversationId, 'user', content, now, JSON.stringify(images || []));
+  `, [userMessageId, conversationId, 'user', content, now, JSON.stringify(images || [])]);
 
   // Update conversation
-  db.prepare(`
+  db.run(`
     UPDATE conversations SET last_message_at = ?, message_count = message_count + 1, updated_at = ?
     WHERE id = ?
-  `).run(now, now, conversationId);
+  `, [now, now, conversationId]);
+  saveDatabase();
 
   // Get conversation history for context
-  const messages = db.prepare(`
+  const messages = getAll(`
     SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at ASC
-  `).all(conversationId);
+  `, [conversationId]);
 
   const claudeMessages = messages.map(m => ({
     role: m.role,
@@ -374,7 +447,7 @@ app.post('/api/conversations/:id/messages', async (req, res) => {
   }));
 
   // Get custom instructions
-  const user = db.prepare('SELECT custom_instructions FROM users WHERE id = ?').get('default-user');
+  const user = getOne('SELECT custom_instructions FROM users WHERE id = ?', ['default-user']);
   const systemPrompt = user?.custom_instructions || 'You are Claude, a helpful AI assistant.';
 
   try {
@@ -390,34 +463,36 @@ app.post('/api/conversations/:id/messages', async (req, res) => {
     const assistantMessageId = uuidv4();
     const assistantContent = response.content[0].text;
 
-    db.prepare(`
+    db.run(`
       INSERT INTO messages (id, conversation_id, role, content, created_at, tokens, finish_reason)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(assistantMessageId, conversationId, 'assistant', assistantContent, now, response.usage.output_tokens, response.stop_reason);
+    `, [assistantMessageId, conversationId, 'assistant', assistantContent, now, response.usage.output_tokens, response.stop_reason]);
 
     // Extract and save artifacts
     const artifacts = extractArtifacts(assistantContent);
     artifacts.forEach(artifact => {
       const artifactId = uuidv4();
-      db.prepare(`
+      db.run(`
         INSERT INTO artifacts (id, message_id, conversation_id, type, title, identifier, language, content)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(artifactId, assistantMessageId, conversationId, artifact.type, artifact.title, artifact.identifier, artifact.language, artifact.content);
+      `, [artifactId, assistantMessageId, conversationId, artifact.type, artifact.title, artifact.identifier, artifact.language, artifact.content]);
     });
 
     // Update token count
-    db.prepare(`
+    db.run(`
       UPDATE conversations SET token_count = token_count + ? WHERE id = ?
-    `).run(response.usage.input_tokens + response.usage.output_tokens, conversationId);
+    `, [response.usage.input_tokens + response.usage.output_tokens, conversationId]);
+    saveDatabase();
 
     // Track usage
     const modelInfo = MODELS[conversation.model];
     const cost = ((response.usage.input_tokens * modelInfo.inputPrice) + (response.usage.output_tokens * modelInfo.outputPrice)) / 1000000;
 
-    db.prepare(`
+    db.run(`
       INSERT INTO usage_tracking (id, user_id, conversation_id, message_id, model, input_tokens, output_tokens, cost_estimate, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(uuidv4(), 'default-user', conversationId, assistantMessageId, conversation.model, response.usage.input_tokens, response.usage.output_tokens, cost, now);
+    `, [uuidv4(), 'default-user', conversationId, assistantMessageId, conversation.model, response.usage.input_tokens, response.usage.output_tokens, cost, now]);
+    saveDatabase();
 
     res.json({
       message: {
@@ -444,7 +519,7 @@ app.post('/api/claude/chat/stream', async (req, res) => {
   res.setHeader('Connection', 'keep-alive');
 
   // Get conversation
-  const conversation = db.prepare('SELECT * FROM conversations WHERE id = ?').get(conversationId);
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [conversationId]);
   if (!conversation) {
     res.write(`data: ${JSON.stringify({ error: 'Conversation not found' })}\n\n`);
     res.end();
@@ -455,15 +530,15 @@ app.post('/api/claude/chat/stream', async (req, res) => {
   const userMessageId = uuidv4();
   const now = new Date().toISOString();
 
-  db.prepare(`
+  db.run(`
     INSERT INTO messages (id, conversation_id, role, content, created_at, images)
     VALUES (?, ?, ?, ?, ?, ?)
-  `).run(userMessageId, conversationId, 'user', content, now, JSON.stringify(images || []));
+  `, [userMessageId, conversationId, 'user', content, now, JSON.stringify(images || [])]);
 
   // Get conversation history
-  const messages = db.prepare(`
+  const messages = getAll(`
     SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at ASC
-  `).all(conversationId);
+  `, [conversationId]);
 
   const claudeMessages = messages.map(m => ({
     role: m.role,
@@ -471,7 +546,7 @@ app.post('/api/claude/chat/stream', async (req, res) => {
   }));
 
   // Get custom instructions
-  const user = db.prepare('SELECT custom_instructions FROM users WHERE id = ?').get('default-user');
+  const user = getOne('SELECT custom_instructions FROM users WHERE id = ?', ['default-user']);
   const systemPrompt = user?.custom_instructions || 'You are Claude, a helpful AI assistant.';
 
   try {
@@ -484,7 +559,6 @@ app.post('/api/claude/chat/stream', async (req, res) => {
     });
 
     let fullContent = '';
-    let firstChunk = true;
 
     for await (const chunk of stream) {
       if (chunk.type === 'content_block_delta') {
@@ -502,26 +576,27 @@ app.post('/api/claude/chat/stream', async (req, res) => {
 
     // Save complete message
     const assistantMessageId = uuidv4();
-    db.prepare(`
+    db.run(`
       INSERT INTO messages (id, conversation_id, role, content, created_at, tokens, finish_reason)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(assistantMessageId, conversationId, 'assistant', fullContent, now, 0, 'stop');
+    `, [assistantMessageId, conversationId, 'assistant', fullContent, now, 0, 'stop']);
 
     // Extract artifacts
     const artifacts = extractArtifacts(fullContent);
     artifacts.forEach(artifact => {
       const artifactId = uuidv4();
-      db.prepare(`
+      db.run(`
         INSERT INTO artifacts (id, message_id, conversation_id, type, title, identifier, language, content)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(artifactId, assistantMessageId, conversationId, artifact.type, artifact.title, artifact.identifier, artifact.language, artifact.content);
+      `, [artifactId, assistantMessageId, conversationId, artifact.type, artifact.title, artifact.identifier, artifact.language, artifact.content]);
     });
 
     // Update conversation
-    db.prepare(`
+    db.run(`
       UPDATE conversations SET last_message_at = ?, message_count = message_count + 1, updated_at = ?
       WHERE id = ?
-    `).run(now, now, conversationId);
+    `, [now, now, conversationId]);
+    saveDatabase();
 
     res.end();
   } catch (error) {
@@ -533,7 +608,7 @@ app.post('/api/claude/chat/stream', async (req, res) => {
 
 // Projects CRUD
 app.get('/api/projects', (req, res) => {
-  const projects = db.prepare('SELECT * FROM projects WHERE is_archived = 0 ORDER BY updated_at DESC').all();
+  const projects = getAll('SELECT * FROM projects WHERE is_archived = 0 ORDER BY updated_at DESC');
   res.json({ projects });
 });
 
@@ -542,17 +617,18 @@ app.post('/api/projects', (req, res) => {
   const id = uuidv4();
   const now = new Date().toISOString();
 
-  db.prepare(`
+  db.run(`
     INSERT INTO projects (id, user_id, name, description, color, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(id, 'default-user', name, description, color || '#CC785C', now, now);
+  `, [id, 'default-user', name, description, color || '#CC785C', now, now]);
+  saveDatabase();
 
-  const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
+  const project = getOne('SELECT * FROM projects WHERE id = ?', [id]);
   res.status(201).json({ project });
 });
 
 app.get('/api/projects/:id', (req, res) => {
-  const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(req.params.id);
+  const project = getOne('SELECT * FROM projects WHERE id = ?', [req.params.id]);
   if (!project) {
     return res.status(404).json({ error: 'Project not found' });
   }
@@ -573,28 +649,30 @@ app.put('/api/projects/:id', (req, res) => {
   params.push(new Date().toISOString());
   params.push(req.params.id);
 
-  db.prepare(`UPDATE projects SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+  db.run(`UPDATE projects SET ${updates.join(', ')} WHERE id = ?`, params);
+  saveDatabase();
 
-  const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(req.params.id);
+  const project = getOne('SELECT * FROM projects WHERE id = ?', [req.params.id]);
   res.json({ project });
 });
 
 app.delete('/api/projects/:id', (req, res) => {
-  db.prepare('UPDATE projects SET is_archived = 1, updated_at = ? WHERE id = ?')
-    .run(new Date().toISOString(), req.params.id);
+  db.run('UPDATE projects SET is_archived = 1, updated_at = ? WHERE id = ?',
+    [new Date().toISOString(), req.params.id]);
+  saveDatabase();
   res.json({ success: true });
 });
 
 // Artifacts
 app.get('/api/conversations/:id/artifacts', (req, res) => {
-  const artifacts = db.prepare(`
+  const artifacts = getAll(`
     SELECT * FROM artifacts WHERE conversation_id = ? ORDER BY created_at DESC
-  `).all(req.params.id);
+  `, [req.params.id]);
   res.json({ artifacts });
 });
 
 app.get('/api/artifacts/:id', (req, res) => {
-  const artifact = db.prepare('SELECT * FROM artifacts WHERE id = ?').get(req.params.id);
+  const artifact = getOne('SELECT * FROM artifacts WHERE id = ?', [req.params.id]);
   if (!artifact) {
     return res.status(404).json({ error: 'Artifact not found' });
   }
@@ -603,10 +681,10 @@ app.get('/api/artifacts/:id', (req, res) => {
 
 // Settings
 app.get('/api/settings', (req, res) => {
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get('default-user');
+  const user = getOne('SELECT * FROM users WHERE id = ?', ['default-user']);
   res.json({
-    preferences: JSON.parse(user.preferences || '{}'),
-    custom_instructions: user.custom_instructions
+    preferences: JSON.parse(user?.preferences || '{}'),
+    custom_instructions: user?.custom_instructions || ''
   });
 });
 
@@ -614,48 +692,49 @@ app.put('/api/settings', (req, res) => {
   const { preferences, custom_instructions } = req.body;
 
   if (preferences) {
-    db.prepare('UPDATE users SET preferences = ? WHERE id = ?')
-      .run(JSON.stringify(preferences), 'default-user');
+    db.run('UPDATE users SET preferences = ? WHERE id = ?',
+      [JSON.stringify(preferences), 'default-user']);
   }
 
   if (custom_instructions !== undefined) {
-    db.prepare('UPDATE users SET custom_instructions = ? WHERE id = ?')
-      .run(custom_instructions, 'default-user');
+    db.run('UPDATE users SET custom_instructions = ? WHERE id = ?',
+      [custom_instructions, 'default-user']);
   }
+  saveDatabase();
 
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get('default-user');
+  const user = getOne('SELECT * FROM users WHERE id = ?', ['default-user']);
   res.json({
-    preferences: JSON.parse(user.preferences || '{}'),
-    custom_instructions: user.custom_instructions
+    preferences: JSON.parse(user?.preferences || '{}'),
+    custom_instructions: user?.custom_instructions || ''
   });
 });
 
 // Usage tracking
 app.get('/api/usage/daily', (req, res) => {
-  const usage = db.prepare(`
+  const usage = getAll(`
     SELECT date(created_at) as date, SUM(input_tokens) as input, SUM(output_tokens) as output, SUM(cost_estimate) as cost
     FROM usage_tracking
     WHERE user_id = ? AND created_at >= date('now', '-30 days')
     GROUP BY date(created_at)
     ORDER BY date DESC
-  `).all('default-user');
+  `, ['default-user']);
   res.json({ usage });
 });
 
 app.get('/api/usage/monthly', (req, res) => {
-  const usage = db.prepare(`
+  const usage = getAll(`
     SELECT strftime('%Y-%m', created_at) as month, SUM(input_tokens) as input, SUM(output_tokens) as output, SUM(cost_estimate) as cost
     FROM usage_tracking
     WHERE user_id = ?
     GROUP BY month
     ORDER BY month DESC
-  `).all('default-user');
+  `, ['default-user']);
   res.json({ usage });
 });
 
 // Folders
 app.get('/api/folders', (req, res) => {
-  const folders = db.prepare('SELECT * FROM conversation_folders ORDER BY position').all();
+  const folders = getAll('SELECT * FROM conversation_folders ORDER BY position');
   res.json({ folders });
 });
 
@@ -663,24 +742,107 @@ app.post('/api/folders', (req, res) => {
   const { name, projectId, parentFolderId } = req.body;
   const id = uuidv4();
 
-  db.prepare(`
+  db.run(`
     INSERT INTO conversation_folders (id, user_id, project_id, name, parent_folder_id)
     VALUES (?, ?, ?, ?, ?)
-  `).run(id, 'default-user', projectId, name, parentFolderId);
+  `, [id, 'default-user', projectId, name, parentFolderId]);
+  saveDatabase();
 
-  const folder = db.prepare('SELECT * FROM conversation_folders WHERE id = ?').get(id);
+  const folder = getOne('SELECT * FROM conversation_folders WHERE id = ?', [id]);
   res.status(201).json({ folder });
 });
 
 app.delete('/api/folders/:id', (req, res) => {
-  db.prepare('DELETE FROM conversation_folder_items WHERE folder_id = ?').run(req.params.id);
-  db.prepare('DELETE FROM conversation_folders WHERE id = ?').run(req.params.id);
+  db.run('DELETE FROM conversation_folder_items WHERE folder_id = ?', [req.params.id]);
+  db.run('DELETE FROM conversation_folders WHERE id = ?', [req.params.id]);
+  saveDatabase();
   res.json({ success: true });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// Prompt Library
+app.get('/api/prompts', (req, res) => {
+  const prompts = getAll('SELECT * FROM prompt_library ORDER BY created_at DESC');
+  res.json({ prompts });
 });
+
+app.post('/api/prompts', (req, res) => {
+  const { title, description, prompt_template, category, tags } = req.body;
+  const id = uuidv4();
+
+  db.run(`
+    INSERT INTO prompt_library (id, user_id, title, description, prompt_template, category, tags)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `, [id, 'default-user', title, description, prompt_template, category, JSON.stringify(tags || [])]);
+  saveDatabase();
+
+  const prompt = getOne('SELECT * FROM prompt_library WHERE id = ?', [id]);
+  res.status(201).json({ prompt });
+});
+
+app.delete('/api/prompts/:id', (req, res) => {
+  db.run('DELETE FROM prompt_library WHERE id = ?', [req.params.id]);
+  saveDatabase();
+  res.json({ success: true });
+});
+
+// Export conversation
+app.get('/api/conversations/:id/export', (req, res) => {
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [req.params.id]);
+  if (!conversation) {
+    return res.status(404).json({ error: 'Conversation not found' });
+  }
+
+  const messages = getAll(`
+    SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at ASC
+  `, [req.params.id]);
+
+  const exportData = {
+    conversation,
+    messages,
+    exportedAt: new Date().toISOString()
+  };
+
+  res.json(exportData);
+});
+
+// Share conversation
+app.post('/api/conversations/:id/share', (req, res) => {
+  const conversationId = req.params.id;
+  const shareToken = uuidv4().replace(/-/g, '').substring(0, 12);
+  const id = uuidv4();
+
+  db.run(`
+    INSERT INTO shared_conversations (id, conversation_id, share_token)
+    VALUES (?, ?, ?)
+  `, [id, conversationId, shareToken]);
+  saveDatabase();
+
+  const shared = getOne('SELECT * FROM shared_conversations WHERE id = ?', [id]);
+  res.status(201).json({ shareUrl: `/share/${shareToken}`, shared });
+});
+
+app.get('/api/share/:token', (req, res) => {
+  const shared = getOne('SELECT * FROM shared_conversations WHERE share_token = ?', [req.params.token]);
+  if (!shared) {
+    return res.status(404).json({ error: 'Shared conversation not found' });
+  }
+
+  const conversation = getOne('SELECT * FROM conversations WHERE id = ?', [shared.conversation_id]);
+  const messages = getAll('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at ASC',
+    [shared.conversation_id]);
+
+  res.json({ conversation, messages });
+});
+
+// Initialize database and start server
+async function startServer() {
+  await initializeDatabase();
+
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch(console.error);
 
 module.exports = app;
