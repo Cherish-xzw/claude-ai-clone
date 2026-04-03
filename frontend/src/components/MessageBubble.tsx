@@ -16,6 +16,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
 
   const isUser = message.role === 'user';
   const codeTheme = preferences.theme === 'dark' ? oneDark : oneLight;
+  const messageImages = message.images || [];
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
@@ -47,6 +48,20 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
             ? 'bg-gray-100 dark:bg-gray-800'
             : ''
         }`}>
+          {/* Images */}
+          {messageImages.length > 0 && (
+            <div className={`flex gap-2 mb-3 ${isUser ? 'flex-row-reverse' : ''}`}>
+              {messageImages.map((img: string, idx: number) => (
+                <img
+                  key={idx}
+                  src={img}
+                  alt={`Uploaded ${idx + 1}`}
+                  className="max-w-[200px] max-h-[200px] object-contain rounded-lg"
+                />
+              ))}
+            </div>
+          )}
+
           <div className="markdown-content">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}

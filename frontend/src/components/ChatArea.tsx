@@ -16,11 +16,13 @@ export default function ChatArea() {
   } = useApp();
 
   const [input, setInput] = useState('');
+  const [images, setImages] = useState<string[]>([]);
   const [showModelSelector, setShowModelSelector] = useState(false);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -39,11 +41,38 @@ export default function ChatArea() {
     const content = input.trim();
     setInput('');
 
+    // Send images with the message if any
+    const messageImages = images.length > 0 ? [...images] : undefined;
+    setImages([]);
+
     try {
-      await sendMessage(content);
+      await sendMessage(content, messageImages);
     } catch (err) {
       console.error('Failed to send message:', err);
     }
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const base64 = event.target?.result as string;
+        setImages(prev => [...prev, base64]);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -278,6 +307,28 @@ export default function ChatArea() {
       {/* Input Area */}
       <div className="px-6 pb-6">
         <div className="max-w-3xl mx-auto">
+          {/* Image previews */}
+          {images.length > 0 && (
+            <div className="flex gap-2 mb-3 overflow-x-auto pb-2">
+              {images.map((img, index) => (
+                <div key={index} className="relative flex-shrink-0">
+                  <img
+                    src={img}
+                    alt={`Upload ${index + 1}`}
+                    className="w-20 h-20 object-cover rounded-lg"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit}>
             <div className="relative">
               <textarea
@@ -286,35 +337,61 @@ export default function ChatArea() {
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 placeholder="Send a message..."
-                className="w-full p-4 pr-12 bg-gray-100 dark:bg-gray-800 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-claude-orange"
+                className="w-full p-4 pr-24 bg-gray-100 dark:bg-gray-800 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-claude-orange"
                 rows={1}
                 disabled={isStreaming}
               />
-              {isStreaming ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if ((window as any).__stopGenerating) {
-                      (window as any).__stopGenerating();
-                    }
-                  }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <rect x="6" y="6" width="12" height="12" rx="2" />
-                  </svg>
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isStreaming}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-claude-orange text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-claude-orange-hover transition-colors"
-                >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                  </svg>
-                </button>
-              )}
+              
+              {/* Image picker */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageSelect}
+                className="hidden"
+              />
+              
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex gap-1">
+                {!isStreaming && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                    title="Add images"
+                  >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                )}
+                
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if ((window as any).__stopGenerating) {
+                        (window as any).__stopGenerating();
+                      }
+                    }}
+                    className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                  >
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!input.trim() || isStreaming}
+                    className="p-2 bg-claude-orange text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-claude-orange-hover transition-colors"
+                  >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             </div>
             <div className="text-xs text-gray-500 mt-2 text-center">
               Claude can make mistakes. Consider checking important information.
